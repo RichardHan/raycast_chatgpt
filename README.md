@@ -1,0 +1,44 @@
+# ChatGPT Luna Fast
+
+## 在我的 Mac 上使用
+
+1. 先打開 **Raycast**。終端機要有 **Node.js 22.22.2 或更新版本**（用 `node -v` 確認）。
+2. 在 Mac 的終端機執行：
+
+   ```sh
+   git clone --branch feat/luna-fast --single-branch https://github.com/RichardHan/raycast_chatgpt.git
+   cd raycast_chatgpt
+   npm ci
+   npm run dev
+   ```
+
+3. 首次載入成功後，打開 Raycast，搜尋 **Ask Question: Luna Fast**。若先看到 **OpenAI API Key Required**，選 **Use API Key**，在 **Raycast Settings → Extensions → ChatGPT Luna Fast → API Key** 的密碼欄位貼上自己的 OpenAI API project key，關閉設定後重開指令。只要填一次；不用登入 ChatGPT，也不使用 Groq 外掛的 key。
+4. 輸入問題按 Return。回答出字時不用等到整段完成；在同一個視窗再輸入即可追問。要回找才用 **History: Luna Fast**，要從舊對話接著問就用 **Conversations: Luna Fast**。
+
+Raycast 載入成功後，可以在終端機按 **Control-C** 停掉 `npm run dev`；外掛會留在 Raycast。保留 clone 的資料夾。改程式或 pull 更新後，再跑一次 `npm run dev`。這是 [Raycast 的本機開發載入方式](https://developers.raycast.com/basics/create-your-first-extension)，不用發布到 Store。
+
+### 載入後 1 分鐘驗收
+
+- 問「記住代號 Jade，用三句話介紹它」，看文字是否逐步出現。
+- 原視窗追問「剛剛的代號是什麼？」，應回 **Jade**。
+- 打開 **History: Luna Fast**，確認兩筆問答；按 Control-C 後再開 Ask 指令確認仍可用。
+- 若畫面提示 OpenAI 拒絕 Fast，先核對 API project 的模型權限、帳務與額度。這版不會改走 Standard、Groq、Azure、自訂端點或 ChatGPT 帳號。這個驗收會使用你自己的 OpenAI API 額度。
+
+## 這版改了什麼
+
+- **Ask Question: Luna Fast** 預設開啟串流；保留上游的長文輸入、追問、保存答案和歷史。既有 **Stream Completion** 開關關掉時，同一條 Responses API 改為非串流，Fast 參數不變。
+- 一般問答與持續對話固定直連 `https://api.openai.com/v1/responses`，送 `model: "gpt-6-luna"`、`service_tier: "priority"` 和 `reasoning: { "effort": "low" }`。上游對官方 API key 已使用 Responses；上游的 Azure／自訂端點才走 Chat Completions。Fast 對照 [OpenAI 官方說明](https://developers.openai.com/api/docs/guides/fast-mode)；若 API 回報非 Fast 的處理層級或拒絕設定，外掛會顯示錯誤，不重送降級。
+- 想改模型、tier 或 effort，只要編輯 [`src/utils/luna-fast.ts`](src/utils/luna-fast.ts) 的 `LUNA_FAST`。重開 dev 重新載入。
+- 圖片指令、上游的 AI Commands 及其模型設定仍保留原本行為，不會被這個文字指令的設定改寫。**Models** 的設定不影響 Ask Question: Luna Fast。外掛有獨立識別名稱 `chatgpt-luna-fast`，不覆蓋另一個外掛的設定或歷史。
+- 本專案改自 [Raycast extensions/chatgpt @ ae29937108f5695d593bef7834bc090ad0db76f3](https://github.com/raycast/extensions/tree/ae29937108f5695d593bef7834bc090ad0db76f3/extensions/chatgpt)。保留上游 MIT [LICENSE](LICENSE)、圖示、圖片資源與原作者；未附上游 Store 截圖，以免誤認是這版畫面。
+
+## 開發與測試
+
+```sh
+npm run build
+npm run typecheck
+npm run lint
+npm test
+```
+
+SDK 測試攔截送出的 HTTP 請求，不連到 OpenAI、不需要真 key。涵蓋首輪和追問的 SSE／JSON 四種組合、首段立即送到畫面層的回呼、Fast 拒絕不重試、回報非 Fast 及串流中斷。原生 Raycast 相關測試需要安裝桌面 App；雲端 build、lint 與 mock 測試不能替代上面的 Mac GUI 驗收。
