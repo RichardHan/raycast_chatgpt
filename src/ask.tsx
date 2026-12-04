@@ -9,22 +9,9 @@ import { useConversations } from "./hooks/useConversations";
 import { useQuestion } from "./hooks/useQuestion";
 import { useSavedChat } from "./hooks/useSavedChat";
 import type { Conversation, Model } from "./type";
-import { LUNA_FAST, LUNA_INSTRUCTIONS } from "./utils/luna-fast";
+import { LUNA_INSTRUCTIONS, resolveTextSettings } from "./utils/luna-fast";
 import { AuthRequiredView } from "./views/auth-required";
 import { ChatView } from "./views/chat";
-
-const FIXED_MODEL: Model = {
-  id: "luna-fast",
-  updated_at: "",
-  created_at: "",
-  name: "Luna Fast",
-  option: LUNA_FAST.model,
-  prompt: LUNA_INSTRUCTIONS,
-  temperature: "",
-  enableReasoningEffortChange: true,
-  reasoningEffort: LUNA_FAST.effort,
-  pinned: false,
-};
 
 export default function Ask(props: { conversation?: Conversation; initialQuestion?: string }) {
   if (!getPreferenceValues<Preferences>().apiKey?.trim()) {
@@ -43,9 +30,23 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
   const conversations = useConversations();
   const savedChats = useSavedChat();
   const isAutoSaveConversation = useAutoSaveConversation();
-  const chats = useLunaFastChat(props.conversation?.chats ?? []);
+  const [preferences] = useState(() => getPreferenceValues<Preferences>());
+  const [settings] = useState(() => resolveTextSettings(preferences));
+  const [textModel] = useState<Model>(() => ({
+    id: "luna-fast",
+    updated_at: "",
+    created_at: "",
+    name: settings.model,
+    option: settings.model,
+    prompt: LUNA_INSTRUCTIONS,
+    temperature: "",
+    enableReasoningEffortChange: false,
+    reasoningEffort: settings.effort ?? "none",
+    pinned: false,
+  }));
+  const chats = useLunaFastChat(props.conversation?.chats ?? [], preferences, settings);
   const question = useQuestion({ initialQuestion: "", disableAutoLoad: !!props.conversation });
-  const { isAutoFullInput, isAutoLoadText } = getPreferenceValues<Preferences>();
+  const { isAutoFullInput, isAutoLoadText } = preferences;
   const { push } = useNavigation();
   const [conversation, setConversation] = useState<Conversation>(() => ({
     ...(props.conversation ?? {
@@ -55,14 +56,14 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
       updated_at: "",
       created_at: new Date().toISOString(),
     }),
-    model: FIXED_MODEL,
+    model: textModel,
     codexThreadId: null,
   }));
 
   const submitQuestion = (value: string) => {
     if (!value.trim() || chats.isLoading) return Promise.resolve();
     void question.update("");
-    return chats.ask(value, [], FIXED_MODEL);
+    return chats.ask(value, [], textModel);
   };
 
   const askedInitialQuestion = useRef(false);
@@ -81,14 +82,14 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
     if (chats.data.length === 0 || question.data) fullInput();
   }, [question.isLoading, question.data]);
 
-  // Upstream storage remains local. Wait for hydration before updating to avoid clobbering other conversations.
+  // Wait for hydration and a new answer before changing a saved conversation's model or timestamp.
   useEffect(() => {
     if (conversations.isLoading || chats.isLoading) return;
     const turns = chats.data.filter((turn) => turn.answer);
-    if (turns.length === 0) return;
+    if (turns.length === 0 || turns.at(-1)?.id === props.conversation?.chats.at(-1)?.id) return;
     const next: Conversation = {
       ...conversation,
-      model: FIXED_MODEL,
+      model: textModel,
       chats: turns,
       updated_at: new Date().toISOString(),
     };
@@ -129,7 +130,7 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
         </ActionPanel>
       }
       selectedItemId={chats.selectedChatId || undefined}
-      searchBarPlaceholder={chats.data.length > 0 ? "Ask another question..." : "Ask Luna Fast a question..."}
+      searchBarPlaceholder={chats.data.length > 0 ? "Ask another question..." : `Ask ${textModel.name} a question...`}
     >
       {chats.errorMsg && (
         <List.Section title="OpenAI Request Failed">
@@ -156,9 +157,9 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
           isAutoSaveConversation={isAutoSaveConversation}
           setConversation={setConversation}
           use={{ chats: { ...chats, ask: submitQuestion }, conversations, savedChats }}
-          conversation={{ ...conversation, chats: chats.data, model: FIXED_MODEL }}
-          models={[FIXED_MODEL]}
-          selectedModel={FIXED_MODEL.id}
+          conversation={{ ...conversation, chats: chats.data, model: textModel }}
+          models={[textModel]}
+          selectedModel={textModel.id}
           onModelChange={() => {}}
           fixedInputAction={composer}
         />
@@ -181,7 +182,7 @@ function LunaQuestionForm({
       actions={
         <ActionPanel>
           <Action.SubmitForm
-            title="Ask Luna Fast"
+            title="Ask OpenAI"
             onSubmit={(values: { question: string }) => {
               if (!values.question?.trim()) return;
               onSubmit(values.question);

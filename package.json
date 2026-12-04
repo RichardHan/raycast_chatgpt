@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "chatgpt-luna-fast",
   "title": "ChatGPT Luna Fast",
-  "description": "Ask OpenAI GPT-6 Luna in Fast mode with your own API key, streaming conversations, and local history.",
+  "description": "Ask OpenAI with your own API key, configurable model and service tier, streaming conversations, and local history.",
   "icon": "icon.png",
   "author": "abielzulio",
   "contributors": [
@@ -53,7 +53,7 @@
       "name": "ask",
       "title": "Ask Question: Luna Fast",
       "subtitle": "ChatGPT Luna Fast",
-      "description": "Ask GPT-6 Luna in OpenAI Fast mode with your API key",
+      "description": "Ask OpenAI with your API key and your chosen model, tier, and reasoning effort",
       "mode": "view"
     },
     {
@@ -171,6 +171,74 @@
       "type": "password",
       "title": "API Key",
       "required": false
+    },
+    {
+      "name": "askModel",
+      "title": "Text Model ID",
+      "description": "OpenAI Responses model ID for Ask Question. Leave blank for gpt-6-luna.",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "gpt-6-luna"
+    },
+    {
+      "name": "askServiceTier",
+      "title": "Text Service Tier",
+      "description": "Fast uses Priority pricing and requires project access. Standard is an explicit choice, never an automatic fallback.",
+      "type": "dropdown",
+      "required": false,
+      "default": "priority",
+      "data": [
+        {
+          "title": "Fast (Priority)",
+          "value": "priority"
+        },
+        {
+          "title": "Standard",
+          "value": "default"
+        },
+        {
+          "title": "Auto (Project Default)",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "name": "askReasoningEffort",
+      "title": "Text Reasoning Effort",
+      "description": "Choose a level the selected model supports. Model Default leaves reasoning out of the API request.",
+      "type": "dropdown",
+      "required": false,
+      "default": "low",
+      "data": [
+        {
+          "title": "Model Default",
+          "value": "model-default"
+        },
+        {
+          "title": "None",
+          "value": "none"
+        },
+        {
+          "title": "Low",
+          "value": "low"
+        },
+        {
+          "title": "Medium",
+          "value": "medium"
+        },
+        {
+          "title": "High",
+          "value": "high"
+        },
+        {
+          "title": "Extra High",
+          "value": "xhigh"
+        },
+        {
+          "title": "Max",
+          "value": "max"
+        }
+      ]
     },
     {
       "name": "useStream",

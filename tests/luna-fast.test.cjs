@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { createLunaFastClient, requestLunaFast } = require("../src/utils/luna-fast.ts");
+const { createLunaFastClient, requestLunaFast, resolveTextSettings } = require("../src/utils/luna-fast.ts");
 
 const fixtureKey = "test-key-not-a-credential";
 const first = "What is the word for today?";
@@ -120,4 +120,56 @@ test("a returned non-Fast tier is an explicit error rather than silent success",
 test("stream closing after a partial answer is not success", async () => {
   const { client } = fakeSdk(() => sse([{ type: "response.output_text.delta", delta: "partial" }]));
   await assert.rejects(requestLunaFast(client, [], first, { stream: true }), /before completing/);
+});
+
+test("extension preferences and default request settings agree", () => {
+  const manifest = new Map(require("../package.json").preferences.map((preference) => [preference.name, preference]));
+  assert.equal(manifest.get("apiKey").type, "password");
+  assert.equal(manifest.get("useStream").default, true);
+  assert.deepEqual(resolveTextSettings(), {
+    model: manifest.get("askModel").placeholder,
+    serviceTier: manifest.get("askServiceTier").default,
+    effort: manifest.get("askReasoningEffort").default,
+  });
+  assert.deepEqual(resolveTextSettings({ askModel: "   " }), resolveTextSettings());
+});
+
+for (const stream of [true, false]) {
+  for (const followUp of [true, false]) {
+    test(`configured SDK request: ${stream ? "SSE" : "JSON"}, ${followUp ? "follow-up" : "first turn"}`, async () => {
+      const settings = resolveTextSettings({
+        askModel: "  gpt-6-luna-test-snapshot  ",
+        askServiceTier: "default",
+        askReasoningEffort: "medium",
+      });
+      const { client, requests } = fakeSdk(() =>
+        stream
+          ? sse([
+              { type: "response.output_text.delta", delta: answer },
+              { type: "response.completed", response: complete("default") },
+            ])
+          : Response.json(complete("default")),
+      );
+      const history = followUp ? [{ question: first, answer }] : [];
+      assert.equal(await requestLunaFast(client, history, followUp ? second : first, { stream, settings }), answer);
+      assert.equal(requests.length, 1);
+      const { model, service_tier, reasoning, input } = requests[0].body;
+      assert.deepEqual({ model, service_tier, reasoning }, {
+        model: "gpt-6-luna-test-snapshot",
+        service_tier: "default",
+        reasoning: { effort: "medium" },
+      });
+      assert.deepEqual(input, followUp
+        ? [{ role: "user", content: first }, { role: "assistant", content: answer }, { role: "user", content: second }]
+        : [{ role: "user", content: first }]);
+    });
+  }
+}
+
+test("model default omits reasoning and Auto accepts the upstream-selected tier", async () => {
+  const settings = resolveTextSettings({ askServiceTier: "auto", askReasoningEffort: "model-default" });
+  const { client, requests } = fakeSdk(() => Response.json(complete("default")));
+  assert.equal(await requestLunaFast(client, [], first, { stream: false, settings }), answer);
+  assert.equal(requests[0].body.service_tier, "auto");
+  assert.equal(Object.hasOwn(requests[0].body, "reasoning"), false);
 });

@@ -1,13 +1,13 @@
-import { clearSearchBar, getPreferenceValues, showToast, Toast } from "@raycast/api";
+import { clearSearchBar, showToast, Toast } from "@raycast/api";
 import { useRef, useState } from "react";
 import say from "say";
 import { v4 as uuidv4 } from "uuid";
 import type { Chat, ChatHook } from "../type";
-import { createLunaFastClient, requestLunaFast } from "../utils/luna-fast";
+import { createLunaFastClient, requestLunaFast, type TextSettings } from "../utils/luna-fast";
 import { useAutoTTS } from "./useAutoTTS";
 import { appendHistory } from "./useHistory";
 
-export function useLunaFastChat(initial: Chat[]): ChatHook {
+export function useLunaFastChat(initial: Chat[], preferences: Preferences, settings: TextSettings): ChatHook {
   const [data, setData] = useState(initial);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
@@ -16,7 +16,6 @@ export function useLunaFastChat(initial: Chat[]): ChatHook {
   const [streamData, setStreamData] = useState<Chat>();
   const active = useRef<AbortController | null>(null);
   const isAutoTTS = useAutoTTS();
-  const [preferences] = useState(() => getPreferenceValues<Preferences>());
   const [client] = useState(() => createLunaFastClient(preferences.apiKey ?? ""));
 
   const ask = async (question: string) => {
@@ -39,6 +38,7 @@ export function useLunaFastChat(initial: Chat[]): ChatHook {
       let renderedAt = 0;
       const answer = await requestLunaFast(client, data, question, {
         stream: preferences.useStream ?? true,
+        settings,
         signal,
         onDelta(delta) {
           partial += delta;
@@ -51,7 +51,7 @@ export function useLunaFastChat(initial: Chat[]): ChatHook {
         },
       });
       if (signal.aborted) throw new Error("Request canceled");
-      if (!answer) throw new Error("OpenAI returned no text for this Fast request.");
+      if (!answer) throw new Error("OpenAI returned no text for this request.");
       const completed = { ...turn, answer };
       setData((previous) => previous.map((entry) => (entry.id === turn.id ? completed : entry)));
       toast.title = "Got Your Answer";
@@ -74,11 +74,11 @@ export function useLunaFastChat(initial: Chat[]): ChatHook {
         ? "Request canceled."
         : error instanceof Error
           ? error.message
-          : "OpenAI Fast request failed. No fallback was attempted.";
+          : "OpenAI request failed. No fallback was attempted.";
       if (signal.aborted) setIsAborted(true);
       else setErrorMsg(message);
       if (toast) {
-        toast.title = signal.aborted ? "Request Canceled" : "OpenAI Fast Request Failed";
+        toast.title = signal.aborted ? "Request Canceled" : "OpenAI Request Failed";
         toast.message = signal.aborted ? undefined : message;
         toast.style = Toast.Style.Failure;
       }
