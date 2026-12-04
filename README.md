@@ -2,7 +2,7 @@
 
 ## 在我的 Mac 上使用
 
-1. 先打開 **Raycast**。終端機要有 **Node.js 22.22.2 或更新版本**（用 `node -v` 確認）。
+1. 先打開你要用的 **Raycast**。如果有裝 **Raycast 2**，先把它打開再跑下面指令；CLI 會優先選正在執行的 Raycast 2，不必為了這個外掛降版。終端機要有 **Node.js 22.22.2 或更新版本**（用 `node -v` 確認）。
 2. 在 Mac 的終端機執行：
 
    ```sh
@@ -15,7 +15,7 @@
 3. 首次載入成功後，打開 Raycast，搜尋 **Ask Question: Luna Fast**。若先看到 **OpenAI API Key Required**，選 **Use API Key**，在 **Raycast Settings → Extensions → ChatGPT Luna Fast → API Key** 的密碼欄位貼上自己的 OpenAI API project key，關閉設定後重開指令。只要填一次；不用登入 ChatGPT，也不使用 Groq 外掛的 key。
 4. 輸入問題按 Return。回答出字時不用等到整段完成；在同一個視窗再輸入即可追問。要回找才用 **History: Luna Fast**，要從舊對話接著問就用 **Conversations: Luna Fast**。
 
-Raycast 載入成功後，可以在終端機按 **Control-C** 停掉 `npm run dev`；外掛會留在 Raycast。保留 clone 的資料夾。改程式或 pull 更新後，再跑一次 `npm run dev`。這是 [Raycast 的本機開發載入方式](https://developers.raycast.com/basics/create-your-first-extension)，不用發布到 Store。
+Raycast 載入成功後，可以在終端機按 **Control-C** 停掉 `npm run dev`；外掛會留在 Raycast。保留 clone 的資料夾。改程式或 pull 更新後，再跑一次 `npm run dev`。這是 [Raycast 的本機開發載入方式](https://developers.raycast.com/basics/create-your-first-extension)，不用發布到 Store。若 Raycast 2 找不到指令，先保持 Raycast 2 開啟並重跑 `npm run dev`；如果仍失敗，只要提供 Raycast 版本及終端機最後幾行錯誤，不要貼 API key。
 
 ### 載入後 1 分鐘驗收
 

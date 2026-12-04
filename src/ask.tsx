@@ -134,6 +134,15 @@ function AskContent(props: { conversation?: Conversation; initialQuestion?: stri
       {chats.errorMsg && (
         <List.Section title="OpenAI Request Failed">
           <List.Item
+            actions={
+              <ActionPanel>
+                {question.data.trim() && (
+                  <PrimaryAction title="Get Answer" onAction={() => submitQuestion(question.data)} />
+                )}
+                {composer}
+                <PreferencesActionSection />
+              </ActionPanel>
+            }
             title={chats.errorMsg}
             icon={Icon.ExclamationMark}
             detail={<List.Item.Detail markdown={chats.errorMsg} />}

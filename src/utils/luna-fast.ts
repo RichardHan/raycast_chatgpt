@@ -18,9 +18,14 @@ export function createLunaFastClient(apiKey: string, fetcher?: typeof fetch) {
 type CompletedTurn = Pick<Chat, "question" | "answer">;
 
 function checkTier(tier?: string | null) {
-  // ChatGPT's API can report the actual service tier using either alias.
-  if (tier != null && tier !== "priority" && tier !== "fast") {
-    throw new Error("OpenAI reported a non-Fast service tier. The answer was not saved. No retry on Standard.");
+  // OpenAI can report Fast using either alias. Compare against the configured tier, not the UI label.
+  const normalize = (value: string) => (value === "priority" ? "fast" : value);
+  const expected: string = normalize(LUNA_FAST.serviceTier);
+  if (tier != null && expected !== "auto" && normalize(tier) !== expected) {
+    if (expected === "fast") {
+      throw new Error("OpenAI reported a non-Fast service tier. The answer was not saved. No retry on Standard.");
+    }
+    throw new Error("OpenAI reported a different service tier than requested. The answer was not saved.");
   }
 }
 
