@@ -42,3 +42,9 @@ npm test
 ```
 
 SDK 測試攔截送出的 HTTP 請求，不連到 OpenAI、不需要真 key。涵蓋首輪和追問的 SSE／JSON 四種組合、首段立即送到畫面層的回呼、Fast 拒絕不重試、回報非 Fast 及串流中斷。原生 Raycast 相關測試需要安裝桌面 App；雲端 build、lint 與 mock 測試不能替代上面的 Mac GUI 驗收。
+
+## GitHub Actions
+
+[Raycast CI](https://github.com/RichardHan/raycast_chatgpt/actions/workflows/raycast-ci.yml) 在 PR 和推送到 `main` 時自動執行。macOS runner 使用鎖定的 npm 依賴，驗證 build、TypeScript、ESLint 和 mock 測試，不讀取 OpenAI API key。CI 的 ESLint 不依賴 Raycast Store 作者查詢；本機仍可用 `npm run lint` 做完整的 Raycast 檢查。
+
+通過後可從該次 run 的 Artifacts 下載 `chatgpt-luna-fast-dist`（保留 14 天）。這是編譯產物，不是 Raycast 安裝檔；安裝仍照上面的 `npm run dev`。CI 不發佈到 Store、不驗證 Raycast GUI；缺桌面 runtime 的原生測試會跳過。
