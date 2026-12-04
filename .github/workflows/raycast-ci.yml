@@ -1,0 +1,48 @@
+name: Raycast CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raycast-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and test (macOS)
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.22.2"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build extension
+        run: npm run build
+      - name: Type-check
+        run: npm run typecheck
+      - name: Lint extension source
+        run: npm exec -- eslint src --max-warnings=0
+      - name: Test (mocked OpenAI API)
+        run: npm test
+      - name: Archive verified build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: chatgpt-luna-fast-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
