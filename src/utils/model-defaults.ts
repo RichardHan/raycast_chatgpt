@@ -95,6 +95,21 @@ Strictly follow these rules:
     contentSource: "selectedText",
     isDisplayInput: true,
   },
+  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-reply-email`]: {
+    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-reply-email`,
+    name: "Reply Email",
+    configurationMode: "independent",
+    prompt: `Draft a clear, polite, and concise email reply based on the provided email text.
+- Match the language and appropriate professional tone of the original email
+- Address all key points and questions raised in the email
+- Keep it natural, easy to read, and ready to send
+- Output only the reply text without extra commentary or explanations`,
+    model: "gpt-6.2-astra",
+    temperature: "0.3",
+    requestParams: DEFAULT_REQUEST_PARAMS,
+    contentSource: "clipboard",
+    isDisplayInput: true,
+  },
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-summarize-webpage`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-summarize-webpage`,
     name: "Summarize Webpage",

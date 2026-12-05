@@ -192,6 +192,14 @@
       "description": "Translate selected text to English",
       "mode": "view",
       "icon": "icon.png"
+    },
+    {
+      "name": "reply-email",
+      "title": "Reply Email",
+      "subtitle": "ChatGPT+",
+      "description": "Draft a reply to the email text in your clipboard",
+      "mode": "view",
+      "icon": "icon.png"
     }
   ],
   "preferences": [
