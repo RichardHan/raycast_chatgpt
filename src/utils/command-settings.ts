@@ -18,5 +18,7 @@ export function resolveCommandSettings(command: Command, base?: Model) {
     reasoningEffort:
       independent || command.overrideReasoning ? (command.reasoningEffort ?? "medium") : inherited.reasoningEffort,
     vision: independent || command.overrideVision ? (command.vision ?? false) : inherited.vision,
+    requestParams:
+      independent || command.overrideRequestParams ? (command.requestParams ?? "") : (inherited.requestParams ?? ""),
   };
 }

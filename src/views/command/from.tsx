@@ -8,6 +8,7 @@ import { ModelField } from "../model/model-field";
 import { DEFAULT_MODEL } from "../../utils/model-defaults";
 import { resolveCommandSettings } from "../../utils/command-settings";
 import { validateTemperature } from "../../utils/model-validation";
+import { parseRequestParams } from "../../utils/luna-fast";
 
 type CommandFormProps = {
   cmd?: Command;
@@ -32,6 +33,7 @@ const settingOverrides = {
   reasoningEffort: "overrideReasoning",
   vision: "overrideVision",
   prompt: "overridePrompt",
+  requestParams: "overrideRequestParams",
 } as const;
 type Setting = keyof typeof settingOverrides;
 type Override = (typeof settingOverrides)[Setting];
@@ -41,6 +43,7 @@ const overrideTitles: Record<Override, string> = {
   overrideReasoning: "Reasoning",
   overrideVision: "Vision",
   overridePrompt: "Prompt",
+  overrideRequestParams: "Request Params",
 };
 
 function CommandFields(props: CommandFormProps & { models: Record<string, Model> }) {
@@ -59,11 +62,13 @@ function CommandFields(props: CommandFormProps & { models: Record<string, Model>
       enableReasoningEffortChange: initialSettings.enableReasoningEffortChange,
       reasoningEffort: initialSettings.reasoningEffort,
       vision: initialSettings.vision ?? false,
+      requestParams: initialSettings.requestParams ?? "",
       overrideModel: cmd?.overrideModel ?? false,
       overrideTemperature: cmd?.overrideTemperature ?? false,
       overrideReasoning: cmd?.overrideReasoning ?? false,
       overrideVision: cmd?.overrideVision ?? false,
       overridePrompt: cmd?.overridePrompt ?? false,
+      overrideRequestParams: cmd?.overrideRequestParams ?? false,
       prompt: initialSettings.prompt,
       contentSource: cmd?.contentSource ?? "selectedText",
       isDisplayInput: cmd?.isDisplayInput ?? false,
@@ -79,6 +84,10 @@ function CommandFields(props: CommandFormProps & { models: Record<string, Model>
       temperature: (temperature): string | undefined =>
         values.configurationMode === "independent" || values.overrideTemperature
           ? validateTemperature(temperature)
+          : undefined,
+      requestParams: (requestParams): string | undefined =>
+        values.configurationMode === "independent" || values.overrideRequestParams
+          ? parseRequestParams(requestParams).error
           : undefined,
     },
     onSubmit: async (values) => {
@@ -141,6 +150,7 @@ function CommandFields(props: CommandFormProps & { models: Record<string, Model>
       setValue("reasoningEffort", effective.reasoningEffort);
       setValue("vision", effective.vision ?? false);
       setValue("prompt", effective.prompt);
+      setValue("requestParams", effective.requestParams ?? "");
     }
     setValue("configurationMode", mode as CommandValues["configurationMode"]);
     setValidationError("model", undefined);
@@ -234,6 +244,17 @@ function CommandFields(props: CommandFormProps & { models: Record<string, Model>
           ))}
         </Form.Dropdown>
       )}
+      <Form.TextField
+        title="Request Params (JSON)"
+        placeholder='{"service_tier":"ultrafast","reasoning_effort":"low"}'
+        {...itemProps.requestParams}
+        value={effective.requestParams}
+        onChange={(value) => changeSetting("requestParams", value)}
+        info={
+          settingInfo("requestParams") ??
+          "Optional JSON merged into the OpenAI Responses request. Leave blank to inherit extension Text Request Params (JSON)."
+        }
+      />
       <Form.Checkbox
         title="Vision"
         label="Enable vision capabilities"

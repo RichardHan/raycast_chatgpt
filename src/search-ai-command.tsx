@@ -1,9 +1,19 @@
 import { AuthGate } from "./views/auth-required";
-import { Action, ActionPanel, Detail, Icon, Keyboard, LaunchType, List, useNavigation } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Detail,
+  environment,
+  Icon,
+  Keyboard,
+  LaunchType,
+  List,
+  useNavigation,
+} from "@raycast/api";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { DestructiveAction } from "./actions";
 import { Command } from "./type";
-import packageJson from "../package.json";
+
 import { DEFAULT_COMMANDS, useCommand } from "./hooks/useCommand";
 import { CommandForm, iconsByContentSource } from "./views/command/from";
 import type { CommandLaunchProps } from "./views/command/command-view";
@@ -88,8 +98,8 @@ function SearchAiCommand() {
         <Action.CreateQuicklink
           quicklink={{
             name: cmd.name,
-            link: `${process.env.RAYCAST_SCHEME ?? "raycast"}://extensions/${packageJson.author}/${
-              packageJson.name
+            link: `${process.env.RAYCAST_SCHEME ?? "raycast"}://extensions/${environment.ownerOrAuthorName}/${
+              environment.extensionName
             }/search-ai-command?context=${encodeURIComponent(JSON.stringify({ commandId: cmd.id }))}`,
           }}
         />

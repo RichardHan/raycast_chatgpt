@@ -132,17 +132,25 @@ export function createModelCatalog(storage: Storage, now: () => Date = () => new
     if (saved) {
       const next: Catalog = JSON.parse(saved);
       if (next.version !== 1) throw new Error("Unsupported model configuration version.");
+      const mergedCommands = { ...DEFAULT_COMMANDS, ...next.commands };
       const migrated: Catalog = {
         ...next,
         models: normalizeModels(next.models, now().toISOString()),
         commands: Object.fromEntries(
-          Object.entries(next.commands).map(([id, command]) => [
-            id,
-            {
-              ...command,
-              model: isModelId(command.model) ? command.model : DEFAULT_MODEL.option,
-            },
-          ]),
+          Object.entries(mergedCommands).map(([id, command]) => {
+            const builtIn = DEFAULT_COMMANDS[id];
+            if (builtIn && command.model === "gpt-6-luna" && !command.requestParams) {
+              return [id, { ...command, ...builtIn }];
+            }
+            return [
+              id,
+              {
+                ...command,
+                model: isModelId(command.model) ? command.model : DEFAULT_MODEL.option,
+                ...(builtIn && command.requestParams === undefined ? { requestParams: builtIn.requestParams } : {}),
+              },
+            ];
+          }),
         ),
       };
       if (JSON.stringify(migrated) !== JSON.stringify(next)) {

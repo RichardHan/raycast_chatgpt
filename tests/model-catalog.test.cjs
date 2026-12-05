@@ -58,7 +58,7 @@ test("Ask lists available provider models and resolves a direct selection", asyn
     ["default", ...options],
   );
   assert.equal(selectedChatModel(snapshot, "gpt-6-astra", undefined, options).option, "gpt-6-astra");
-  assert.equal(selectedChatModel(snapshot, "gpt-5-nano", undefined, options).option, "gpt-6-luna");
+  assert.equal(selectedChatModel(snapshot, "gpt-5-nano", undefined, options).option, "gpt-6.2-astra");
 });
 
 test("saved built-in command selection remains Sol", async () => {

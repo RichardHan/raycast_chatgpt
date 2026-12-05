@@ -9,6 +9,7 @@ import { AuthGate } from "./auth-required";
 import { loadImage } from "../utils/load";
 import { countImageTokens, countToken } from "../utils/token";
 import { DEFAULT_MODEL_OPTION, isModelId, normalizeAvailableOptions, resolveModelOption } from "../utils/model-support";
+import { resolveTextSettings } from "../utils/luna-fast";
 import { listCodexAppServerModels } from "../utils/codex-app-server";
 import { requestCodexResponse } from "../utils/codex-responses";
 
@@ -142,9 +143,17 @@ function VisionViewWithAuth(props: AskImageProps) {
         return { output_text: completion.choices[0]?.message.content ?? "" };
       }
 
+      const textSettings = resolveTextSettings(preferences);
+      if (textSettings.invalidParamsError) {
+        throw new Error(textSettings.invalidParamsError);
+      }
       const request = {
-        model: VISION_MODEL.option,
         instructions: VISION_MODEL.prompt,
+        store: false,
+        ...(textSettings.extraParams ?? {}),
+        model: VISION_MODEL.option,
+        service_tier: textSettings.serviceTier as "auto" | "default" | "flex" | "priority",
+        ...(textSettings.effort === null ? {} : { reasoning: { effort: textSettings.effort } }),
         input: [
           {
             role: "user" as const,
@@ -154,7 +163,6 @@ function VisionViewWithAuth(props: AskImageProps) {
             ],
           },
         ],
-        store: false,
       };
       const streamOrCompletion = useStream
         ? await chatGPT.responses.create({ ...request, stream: true })

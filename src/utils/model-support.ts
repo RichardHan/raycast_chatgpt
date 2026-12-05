@@ -1,4 +1,4 @@
-export const DEFAULT_MODEL_OPTION = "gpt-6-luna";
+export const DEFAULT_MODEL_OPTION = "gpt-6.2-astra";
 
 export function isModelId(model: string): boolean {
   return model.trim().length > 0 && !/\s/.test(model);

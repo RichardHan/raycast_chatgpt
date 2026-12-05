@@ -1,6 +1,7 @@
 import { Clipboard } from "@raycast/api";
 import { execFile } from "child_process";
 import { imageMeta } from "image-meta";
+import os from "node:os";
 import path from "path";
 import { runAppleScript } from "run-applescript";
 import util from "node:util";
@@ -24,8 +25,59 @@ const getType = async (data: Buffer, image: string): Promise<ImageMeta> => {
   return { type, height, width };
 };
 
+const getMacClipboardImage = async (): Promise<string | undefined> => {
+  if (process.platform !== "darwin") return undefined;
+  const targetPath = path.join(os.tmpdir(), `raycast-chatgpt-clipboard-${Date.now()}.png`);
+  const jxa = `
+ObjC.import("AppKit");
+ObjC.import("Foundation");
+const pb = $.NSPasteboard.generalPasteboard;
+const outPath = ${JSON.stringify(targetPath)};
+let data = pb.dataForType($("public.png"));
+if (!data || data.isNil()) {
+  const tiff = pb.dataForType($("public.tiff")) || pb.dataForType($.NSPasteboardTypeTIFF);
+  if (tiff && !tiff.isNil()) {
+    const rep = $.NSBitmapImageRep.imageRepWithData(tiff);
+    if (rep && !rep.isNil()) {
+      data = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));
+    }
+  }
+}
+if (!data || data.isNil()) {
+  const img = $.NSImage.alloc.initWithPasteboard(pb);
+  if (img && !img.isNil()) {
+    const tiff = img.TIFFRepresentation;
+    if (tiff && !tiff.isNil()) {
+      const rep = $.NSBitmapImageRep.imageRepWithData(tiff);
+      if (rep && !rep.isNil()) {
+        data = rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));
+      }
+    }
+  }
+}
+if (data && !data.isNil()) {
+  data.writeToFileAtomically($(outPath), true);
+  outPath;
+} else {
+  "";
+}
+`;
+  try {
+    const { stdout } = await execFileAsync("osascript", ["-l", "JavaScript", "-e", jxa], {
+      maxBuffer: 1024 * 1024,
+    });
+    const resolved = stdout.trim();
+    return resolved || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export async function loadImage(source: "selected" | "clipboard", headerOnly: boolean): Promise<LoadFrom | undefined> {
-  const image = source === "selected" ? (await getSelectedImages())[0] : (await Clipboard.read()).file;
+  const image =
+    source === "selected"
+      ? (await getSelectedImages())[0]
+      : (await Clipboard.read()).file || (await getMacClipboardImage());
   if (!image) return;
   const file = await readLocalImage(image, headerOnly ? 64 * 1024 : MAX_INLINE_IMAGE_BYTES, headerOnly);
   return { ...file, type: await getType(file.data, file.path) };

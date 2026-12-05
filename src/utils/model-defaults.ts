@@ -1,17 +1,20 @@
 import type { Command, Model } from "../type";
 
+export const DEFAULT_REQUEST_PARAMS = '{"service_tier":"ultrafast","reasoning_effort":"low"}';
+
 export const DEFAULT_MODEL: Model = {
   id: "default",
   updated_at: "",
   created_at: "",
   name: "Default",
   prompt: "You are a helpful assistant.",
-  option: "gpt-6-luna",
+  option: "gpt-6.2-astra",
   temperature: "1",
   enableReasoningEffortChange: false,
-  reasoningEffort: "medium",
+  reasoningEffort: "low",
   pinned: false,
   vision: false,
+  requestParams: DEFAULT_REQUEST_PARAMS,
 };
 
 export const COMMAND_MODEL_PREFIX = "command";
@@ -27,14 +30,15 @@ export const DEFAULT_COMMANDS: Record<string, Command> = {
       "You are an assistant that fixes spelling, grammar and punctuation. Don't insert any " +
       "extra information; only provide the corrected text. After receiving corrections, the user can request " +
       "clarifications, and you need to answer them in detail.",
-    model: "gpt-6-luna",
-    temperature: "1",
+    model: "gpt-6.2-astra",
+    temperature: "0.2",
+    requestParams: DEFAULT_REQUEST_PARAMS,
     contentSource: "selectedText",
     isDisplayInput: true,
   },
   [IMPROVE_WRITING_COMMAND_ID]: {
     id: IMPROVE_WRITING_COMMAND_ID,
-    name: "Improve Writing",
+    name: "Improve Writing and Rewrite",
     configurationMode: "independent",
     prompt: `Act as a spelling corrector, content writer, and text improver/editor. Reply with the rewritten text.
 After receiving corrections, the user can request clarifications, and you need to answer them in detail.
@@ -49,9 +53,45 @@ Strictly follow these rules:
 - ALWAYS detect and maintain the original language of the text
 - ALWAYS maintain the existing tone of voice and style, e.g. formal, casual, polite, etc.
 - NEVER surround the improved text with quotes or any additional formatting
-- If the text is already well-written and requires no improvement, don't change the given text`,
-    model: "gpt-6-luna",
-    temperature: "1",
+- If the text is already well-written and requires no improvement, don't change the given text
+- Easier to understand - use High school English level`,
+    model: "gpt-6.2-astra",
+    temperature: "0.5",
+    requestParams: DEFAULT_REQUEST_PARAMS,
+    contentSource: "selectedText",
+    isDisplayInput: true,
+  },
+  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`]: {
+    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`,
+    name: "Rewrite (V3)",
+    configurationMode: "independent",
+    prompt:
+      "Rephrase this text (Please proofread the grammar and correct any Errors in the phrase first, and then rephrase it to make it easier to understand in High school level English)",
+    model: "gpt-6.2-astra",
+    temperature: "0.2",
+    requestParams: DEFAULT_REQUEST_PARAMS,
+    contentSource: "selectedText",
+    isDisplayInput: true,
+  },
+  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`]: {
+    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`,
+    name: "Translate (To Chinese)",
+    configurationMode: "independent",
+    prompt: "Translate this text to Traditional Chinese",
+    model: "gpt-6.2-astra",
+    temperature: "0.2",
+    requestParams: DEFAULT_REQUEST_PARAMS,
+    contentSource: "selectedText",
+    isDisplayInput: true,
+  },
+  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-english`]: {
+    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-english`,
+    name: "Translate (To English)",
+    configurationMode: "independent",
+    prompt: "Translate this text to English",
+    model: "gpt-6.2-astra",
+    temperature: "0.2",
+    requestParams: DEFAULT_REQUEST_PARAMS,
     contentSource: "selectedText",
     isDisplayInput: true,
   },
@@ -61,8 +101,9 @@ Strictly follow these rules:
     configurationMode: "independent",
     prompt:
       "Read and summarize the main ideas and key points from this text. Summarize the information concisely and clearly.",
-    model: "gpt-6-luna",
+    model: "gpt-6.2-astra",
     temperature: "1",
+    requestParams: DEFAULT_REQUEST_PARAMS,
     contentSource: "browserTab",
     isDisplayInput: false,
   },

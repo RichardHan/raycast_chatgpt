@@ -2,32 +2,143 @@ import OpenAI from "openai";
 import type { Chat, ReasoningEffort } from "../type";
 
 export const DEFAULT_TEXT_SETTINGS = {
-  model: "gpt-6-luna",
-  serviceTier: "priority",
+  model: "gpt-6.2-astra",
+  serviceTier: "ultrafast",
   effort: "low",
 } as const;
 
+export type ParsedRequestParams = {
+  model?: string;
+  serviceTier?: string;
+  effort?: ReasoningEffort | null;
+  hasEffortOverride?: boolean;
+  extraParams?: Record<string, unknown>;
+  error?: string;
+};
+
+export function parseRequestParams(raw?: string, label = "Request Params (JSON)"): ParsedRequestParams {
+  const trimmed = raw?.trim();
+  if (!trimmed) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return { error: `${label} is not valid JSON.` };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { error: `${label} must be a JSON object.` };
+  }
+
+  const extra: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
+  delete extra.input;
+  delete extra.stream;
+
+  const result: ParsedRequestParams = {};
+  if (typeof extra.model === "string" && extra.model.trim()) {
+    result.model = extra.model.trim();
+    delete extra.model;
+  }
+  if (typeof extra.service_tier === "string" && extra.service_tier.trim()) {
+    result.serviceTier = extra.service_tier.trim();
+    delete extra.service_tier;
+  }
+  if ("reasoning_effort" in extra) {
+    const value = extra.reasoning_effort;
+    result.hasEffortOverride = true;
+    if (value === null || value === "model-default" || value === "") {
+      result.effort = null;
+    } else if (typeof value === "string" && value.trim()) {
+      result.effort = value.trim() as ReasoningEffort;
+    }
+    delete extra.reasoning_effort;
+  }
+  if ("reasoning" in extra) {
+    if (extra.reasoning === null) {
+      delete extra.reasoning;
+    }
+    result.hasEffortOverride = true;
+    result.effort = null;
+  }
+  if (Object.keys(extra).length > 0) {
+    result.extraParams = extra;
+  }
+  return result;
+}
+
 export type TextSettings = {
   model: string;
-  serviceTier: "priority" | "default" | "auto";
+  serviceTier: string;
   effort: ReasoningEffort | null;
+  extraParams?: Record<string, unknown>;
+  invalidParamsError?: string;
 };
 
 export function resolveTextSettings(
   preferences: {
     askModel?: string;
-    askServiceTier?: TextSettings["serviceTier"];
-    askReasoningEffort?: ReasoningEffort | "model-default";
+    askRequestParams?: string;
   } = {},
 ): TextSettings {
-  return {
-    model: preferences.askModel?.trim() || DEFAULT_TEXT_SETTINGS.model,
-    serviceTier: preferences.askServiceTier ?? DEFAULT_TEXT_SETTINGS.serviceTier,
-    effort:
-      preferences.askReasoningEffort === "model-default"
-        ? null
-        : (preferences.askReasoningEffort ?? DEFAULT_TEXT_SETTINGS.effort),
-  };
+  let model: string = preferences.askModel?.trim() || DEFAULT_TEXT_SETTINGS.model;
+  let serviceTier: string = DEFAULT_TEXT_SETTINGS.serviceTier;
+  let effort: ReasoningEffort | null = DEFAULT_TEXT_SETTINGS.effort;
+
+  const rawParams = preferences.askRequestParams?.trim();
+  if (!rawParams) {
+    return { model, serviceTier, effort };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawParams);
+  } catch {
+    return {
+      model,
+      serviceTier,
+      effort,
+      invalidParamsError: "Text Request Params (JSON) is not valid JSON. Check Raycast preferences.",
+    };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return {
+      model,
+      serviceTier,
+      effort,
+      invalidParamsError: "Text Request Params (JSON) must be a JSON object. Check Raycast preferences.",
+    };
+  }
+
+  const extra: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
+  delete extra.input;
+  delete extra.stream;
+
+  if (typeof extra.model === "string" && extra.model.trim()) {
+    model = extra.model.trim();
+    delete extra.model;
+  }
+  if (typeof extra.service_tier === "string" && extra.service_tier.trim()) {
+    serviceTier = extra.service_tier.trim();
+    delete extra.service_tier;
+  }
+  if ("reasoning_effort" in extra) {
+    const value = extra.reasoning_effort;
+    if (value === null || value === "model-default" || value === "") {
+      effort = null;
+    } else if (typeof value === "string" && value.trim()) {
+      effort = value.trim() as ReasoningEffort;
+    }
+    delete extra.reasoning_effort;
+  }
+  if ("reasoning" in extra) {
+    if (extra.reasoning === null) {
+      delete extra.reasoning;
+    }
+    effort = null;
+  }
+
+  return Object.keys(extra).length > 0
+    ? { model, serviceTier, effort, extraParams: extra }
+    : { model, serviceTier, effort };
 }
 
 export const LUNA_INSTRUCTIONS = "You are a helpful assistant.";
@@ -43,10 +154,18 @@ function checkTier(requested: TextSettings["serviceTier"], tier?: string | null)
   // OpenAI can report Fast using either alias. Compare against the configured tier, not the UI label.
   const normalize = (value: string) => (value === "priority" ? "fast" : value);
   const expected: string = normalize(requested);
-  if (tier != null && expected !== "auto" && normalize(tier) !== expected) {
-    if (expected === "fast") {
-      throw new Error("OpenAI reported a non-Fast service tier. The answer was not saved. No retry on Standard.");
+  if (tier == null || expected === "auto") return;
+  if (expected === "fast" || expected === "default") {
+    if (normalize(tier) !== expected) {
+      if (expected === "fast") {
+        throw new Error("OpenAI reported a non-Fast service tier. The answer was not saved. No retry on Standard.");
+      }
+      throw new Error("OpenAI reported a different service tier than requested. The answer was not saved.");
     }
+    return;
+  }
+  // For custom service tiers (e.g. "ultrafast"), reject an explicit downgrade to Standard ("default").
+  if (normalize(tier) === "default") {
     throw new Error("OpenAI reported a different service tier than requested. The answer was not saved.");
   }
 }
@@ -67,6 +186,10 @@ export async function requestLunaFast(
     settings?: TextSettings;
   },
 ): Promise<string> {
+  if (settings.invalidParamsError) {
+    throw new Error(settings.invalidParamsError);
+  }
+
   const input: OpenAI.Responses.ResponseInput = [];
   for (const turn of history) {
     if (!turn.answer) continue;
@@ -74,13 +197,14 @@ export async function requestLunaFast(
   }
   input.push({ role: "user", content: question });
   const request = {
-    model: settings.model,
-    service_tier: settings.serviceTier,
-    ...(settings.effort === null ? {} : { reasoning: { effort: settings.effort } }),
     instructions: LUNA_INSTRUCTIONS,
-    input,
     store: false,
-  } as const;
+    ...(settings.extraParams ?? {}),
+    model: settings.model,
+    service_tier: settings.serviceTier as OpenAI.Responses.ResponseCreateParams["service_tier"],
+    ...(settings.effort === null ? {} : { reasoning: { effort: settings.effort } }),
+    input,
+  };
 
   const requestLabel = settings.serviceTier === "priority" ? "Fast request" : "request";
   try {
@@ -117,7 +241,7 @@ export async function requestLunaFast(
       }
       if (error.status === 400 || error.status === 403 || error.status === 404) {
         throw new Error(
-          `OpenAI rejected the ${requestLabel} (HTTP ${error.status}). Check Text Model ID, Text Service Tier, and Text Reasoning Effort in Raycast preferences. No fallback was attempted.`,
+          `OpenAI rejected the ${requestLabel} (HTTP ${error.status}). Check Text Model ID and Text Request Params (JSON) in Raycast preferences. No fallback was attempted.`,
         );
       }
       throw new Error(

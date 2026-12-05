@@ -42,6 +42,7 @@ export interface Model {
   reasoningEffort: ReasoningEffort;
   pinned: boolean;
   vision?: boolean;
+  requestParams?: string;
 }
 
 export type ReasoningEffort = "none" | "low" | "medium" | "high" | "xhigh" | "max";
@@ -58,9 +59,11 @@ export interface Command {
   overrideReasoning?: boolean;
   overrideVision?: boolean;
   overridePrompt?: boolean;
+  overrideRequestParams?: boolean;
   enableReasoningEffortChange?: boolean;
   reasoningEffort?: ReasoningEffort;
   vision?: boolean;
+  requestParams?: string;
   id: string;
   name: string;
   prompt: string;

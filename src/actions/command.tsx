@@ -1,10 +1,9 @@
-import { Action, Icon, Keyboard, LaunchType, useNavigation } from "@raycast/api";
+import { Action, environment, Icon, Keyboard, LaunchType, useNavigation } from "@raycast/api";
 import type { Command } from "../type";
 import { DEFAULT_COMMANDS, useCommand } from "../hooks/useCommand";
 import { DestructiveAction } from ".";
 import { CommandForm } from "../views/command/from";
 import CommandView from "../views/command/command-view";
-import packageJson from "../../package.json";
 
 export function RunCommandAction({ command }: { command: Command }) {
   const { push } = useNavigation();
@@ -47,7 +46,7 @@ export function CommandManagementActions({
       <Action.CreateQuicklink
         quicklink={{
           name: command.name,
-          link: `${process.env.RAYCAST_SCHEME ?? "raycast"}://extensions/${packageJson.author}/${packageJson.name}/search-ai-command?context=${encodeURIComponent(JSON.stringify({ commandId: command.id }))}`,
+          link: `${process.env.RAYCAST_SCHEME ?? "raycast"}://extensions/${environment.ownerOrAuthorName}/${environment.extensionName}/search-ai-command?context=${encodeURIComponent(JSON.stringify({ commandId: command.id }))}`,
         }}
       />
       <DestructiveAction

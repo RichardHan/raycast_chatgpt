@@ -8,6 +8,7 @@ import { requestCodexResponse } from "../utils/codex-responses";
 import { listCodexAppServerModels } from "../utils/codex-app-server";
 import { resolveAuthStatus } from "../utils/auth";
 import { resolveModelOption, normalizeAvailableOptions } from "../utils/model-support";
+import { parseRequestParams } from "../utils/luna-fast";
 import { useAutoTTS } from "./useAutoTTS";
 import { getConfiguration, useChatGPT } from "./useChatGPT";
 import { appendHistory } from "./useHistory";
@@ -246,14 +247,34 @@ export function useChat<T extends Chat>(
             chat = { ...chat, answer: completion.choices[0]?.message.content ?? "" };
           }
         } else {
+          const rawRequestParams =
+            model.requestParams?.trim() ||
+            getPreferenceValues<{ askRequestParams?: string }>().askRequestParams?.trim();
+          const parsedRequestParams = parseRequestParams(rawRequestParams, "Request Params (JSON)");
+          if (parsedRequestParams.error) {
+            throw new Error(parsedRequestParams.error);
+          }
           const request = {
-            model: modelOption,
             instructions: model.prompt,
-            input: toResponseInput(messages),
             store: false,
-          } as const;
+            ...(parsedRequestParams.extraParams ?? {}),
+            model: parsedRequestParams.model ?? modelOption,
+            ...(parsedRequestParams.serviceTier
+              ? { service_tier: parsedRequestParams.serviceTier as "auto" | "default" | "flex" | "priority" }
+              : {}),
+            input: toResponseInput(messages),
+          };
           const createResponse = async (includeReasoning: boolean) => {
-            const params = includeReasoning ? { ...request, reasoning: { effort: selectedReasoningEffort } } : request;
+            const effortOverride = parsedRequestParams.hasEffortOverride ? parsedRequestParams.effort : undefined;
+            const reasoning =
+              effortOverride !== undefined
+                ? effortOverride === null
+                  ? undefined
+                  : { effort: effortOverride }
+                : includeReasoning
+                  ? { effort: selectedReasoningEffort }
+                  : undefined;
+            const params = reasoning ? { ...request, reasoning } : request;
             if (useStream) {
               const stream = await chatGPT.responses.create({ ...params, stream: true }, requestOptions);
               for await (const event of stream) {

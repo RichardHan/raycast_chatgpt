@@ -19,7 +19,7 @@ export default function Ask(props: { conversation?: Conversation; initialQuestio
       <AuthRequiredView
         allowChatGPTSignIn={false}
         title="OpenAI API Key Required"
-        description="Choose Use API Key, save your OpenAI project key, then reopen Ask Question: Luna Fast."
+        description="Choose Use API Key, save your OpenAI project key, then reopen Ask Question."
       />
     );
   }

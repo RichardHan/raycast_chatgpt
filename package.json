@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "chatgpt-luna-fast",
-  "title": "ChatGPT Luna Fast",
+  "title": "ChatGPT+",
   "description": "Ask OpenAI with your own API key, configurable model and service tier, streaming conversations, and local history.",
   "icon": "icon.png",
   "author": "abielzulio",
@@ -51,43 +51,43 @@
   "commands": [
     {
       "name": "ask",
-      "title": "Ask Question: Luna Fast",
-      "subtitle": "ChatGPT Luna Fast",
+      "title": "Ask Question",
+      "subtitle": "ChatGPT+",
       "description": "Ask OpenAI with your API key and your chosen model, tier, and reasoning effort",
       "mode": "view"
     },
     {
       "name": "saved",
-      "title": "Saved Answers: Luna Fast",
-      "subtitle": "ChatGPT Luna Fast",
+      "title": "Saved Answers",
+      "subtitle": "ChatGPT+",
       "description": "Collection of your saved answer",
       "mode": "view"
     },
     {
       "name": "history",
-      "title": "History: Luna Fast",
-      "subtitle": "ChatGPT Luna Fast",
+      "title": "History",
+      "subtitle": "ChatGPT+",
       "description": "Collection of your recent answer",
       "mode": "view"
     },
     {
       "name": "conversation",
-      "title": "Conversations: Luna Fast",
-      "subtitle": "ChatGPT Luna Fast",
+      "title": "Conversations",
+      "subtitle": "ChatGPT+",
       "description": "Collection of your recent conversation",
       "mode": "view"
     },
     {
       "name": "model",
       "title": "Models",
-      "subtitle": "ChatGPT Luna Fast",
+      "subtitle": "ChatGPT+",
       "description": "Collection of your custom and default model",
       "mode": "view"
     },
     {
       "name": "summarize",
       "title": "Summarize Website",
-      "subtitle": "ChatGPT Luna Fast",
+      "subtitle": "ChatGPT+",
       "description": "Summarize Website and YouTube video",
       "mode": "view",
       "preferences": [
@@ -138,9 +138,58 @@
       ]
     },
     {
+      "name": "extract-text-clipboard-image",
+      "title": "Extract Text Clipboard Image",
+      "subtitle": "ChatGPT+",
+      "description": "Extract text from the image in your clipboard",
+      "mode": "view",
+      "icon": "vision.png"
+    },
+    {
       "name": "search-ai-command",
       "title": "AI Commands",
+      "subtitle": "ChatGPT+",
       "description": "Run and manage AI commands",
+      "mode": "view",
+      "icon": "icon.png"
+    },
+    {
+      "name": "fix-spelling-and-grammar",
+      "title": "Fix Spelling and Grammar",
+      "subtitle": "ChatGPT+",
+      "description": "Fix spelling, grammar, and punctuation for selected text",
+      "mode": "view",
+      "icon": "icon.png"
+    },
+    {
+      "name": "improve-writing",
+      "title": "Improve Writing and Rewrite",
+      "subtitle": "ChatGPT+",
+      "description": "Improve writing and rewrite selected text",
+      "mode": "view",
+      "icon": "icon.png"
+    },
+    {
+      "name": "rewrite-v3",
+      "title": "Rewrite (V3)",
+      "subtitle": "ChatGPT+",
+      "description": "Proofread and rephrase selected text in clear English",
+      "mode": "view",
+      "icon": "icon.png"
+    },
+    {
+      "name": "translate-to-chinese",
+      "title": "Translate (To Chinese)",
+      "subtitle": "ChatGPT+",
+      "description": "Translate selected text to Traditional Chinese",
+      "mode": "view",
+      "icon": "icon.png"
+    },
+    {
+      "name": "translate-to-english",
+      "title": "Translate (To English)",
+      "subtitle": "ChatGPT+",
+      "description": "Translate selected text to English",
       "mode": "view",
       "icon": "icon.png"
     }
@@ -167,7 +216,7 @@
     {
       "name": "apiKey",
       "label": "OpenAI API Key",
-      "description": "OpenAI API project key. Ask Question: Luna Fast always sends it directly to the official OpenAI API.",
+      "description": "OpenAI API project key. Ask Question always sends it directly to the official OpenAI API.",
       "type": "password",
       "title": "API Key",
       "required": false
@@ -175,70 +224,18 @@
     {
       "name": "askModel",
       "title": "Text Model ID",
-      "description": "OpenAI Responses model ID for Ask Question. Leave blank for gpt-6-luna.",
+      "description": "OpenAI Responses model ID for Ask Question. Leave blank for gpt-6.2-astra.",
       "type": "textfield",
       "required": false,
-      "placeholder": "gpt-6-luna"
+      "placeholder": "gpt-6.2-astra"
     },
     {
-      "name": "askServiceTier",
-      "title": "Text Service Tier",
-      "description": "Fast uses Priority pricing and requires project access. Standard is an explicit choice, never an automatic fallback.",
-      "type": "dropdown",
+      "name": "askRequestParams",
+      "title": "Text Request Params (JSON)",
+      "description": "Optional JSON object merged into the OpenAI Responses request. Leave blank for {\"service_tier\":\"ultrafast\",\"reasoning_effort\":\"low\"}.",
+      "type": "textfield",
       "required": false,
-      "default": "priority",
-      "data": [
-        {
-          "title": "Fast (Priority)",
-          "value": "priority"
-        },
-        {
-          "title": "Standard",
-          "value": "default"
-        },
-        {
-          "title": "Auto (Project Default)",
-          "value": "auto"
-        }
-      ]
-    },
-    {
-      "name": "askReasoningEffort",
-      "title": "Text Reasoning Effort",
-      "description": "Choose a level the selected model supports. Model Default leaves reasoning out of the API request.",
-      "type": "dropdown",
-      "required": false,
-      "default": "low",
-      "data": [
-        {
-          "title": "Model Default",
-          "value": "model-default"
-        },
-        {
-          "title": "None",
-          "value": "none"
-        },
-        {
-          "title": "Low",
-          "value": "low"
-        },
-        {
-          "title": "Medium",
-          "value": "medium"
-        },
-        {
-          "title": "High",
-          "value": "high"
-        },
-        {
-          "title": "Extra High",
-          "value": "xhigh"
-        },
-        {
-          "title": "Max",
-          "value": "max"
-        }
-      ]
+      "placeholder": "{\"service_tier\":\"ultrafast\",\"reasoning_effort\":\"low\"}"
     },
     {
       "name": "useStream",
@@ -325,7 +322,7 @@
       "name": "visionModelName",
       "required": false,
       "title": "Vision Model Name",
-      "placeholder": "gpt-6-luna",
+      "placeholder": "gpt-6.2-astra",
       "type": "textfield"
     },
     {

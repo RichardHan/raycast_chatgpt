@@ -54,8 +54,8 @@ for (const stream of [true, false]) {
         method: "POST",
         authorization: `Bearer ${fixtureKey}`,
         body: {
-          model: "gpt-6-luna",
-          service_tier: "priority",
+          model: "gpt-6.2-astra",
+          service_tier: "ultrafast",
           reasoning: { effort: "low" },
           instructions: "You are a helpful assistant.",
           input: [
@@ -97,7 +97,8 @@ test("Fast rejection sends exactly one request and shows a safe actionable error
     const { client, requests } = fakeSdk(() => Response.json({
       error: { message: `priority not allowed (fixture ${fixtureKey})`, type: "invalid_request_error" },
     }, { status }));
-    await assert.rejects(requestLunaFast(client, [], first, { stream: status === 403 }), (e) => {
+    const fastSettings = resolveTextSettings({ askRequestParams: '{"service_tier":"priority"}' });
+    await assert.rejects(requestLunaFast(client, [], first, { stream: status === 403, settings: fastSettings }), (e) => {
       assert.match(e.message, new RegExp(`Fast request.*${status}.*No fallback`));
       return !e.message.includes(fixtureKey);
     });
@@ -112,7 +113,8 @@ test("a returned non-Fast tier is an explicit error rather than silent success",
         ? sse([{ type: "response.completed", response: complete("default") }])
         : Response.json(complete("default")),
     );
-    await assert.rejects(requestLunaFast(client, [], first, { stream }), /non-Fast service tier/);
+    const fastSettings = resolveTextSettings({ askRequestParams: '{"service_tier":"priority"}' });
+    await assert.rejects(requestLunaFast(client, [], first, { stream, settings: fastSettings }), /non-Fast service tier/);
     assert.equal(requests.length, 1);
   }
 });
@@ -126,12 +128,13 @@ test("extension preferences and default request settings agree", () => {
   const manifest = new Map(require("../package.json").preferences.map((preference) => [preference.name, preference]));
   assert.equal(manifest.get("apiKey").type, "password");
   assert.equal(manifest.get("useStream").default, true);
+  assert.equal(manifest.get("askRequestParams").type, "textfield");
   assert.deepEqual(resolveTextSettings(), {
     model: manifest.get("askModel").placeholder,
-    serviceTier: manifest.get("askServiceTier").default,
-    effort: manifest.get("askReasoningEffort").default,
+    serviceTier: "ultrafast",
+    effort: "low",
   });
-  assert.deepEqual(resolveTextSettings({ askModel: "   " }), resolveTextSettings());
+  assert.deepEqual(resolveTextSettings({ askModel: "   ", askRequestParams: "   " }), resolveTextSettings());
 });
 
 for (const stream of [true, false]) {
@@ -139,8 +142,7 @@ for (const stream of [true, false]) {
     test(`configured SDK request: ${stream ? "SSE" : "JSON"}, ${followUp ? "follow-up" : "first turn"}`, async () => {
       const settings = resolveTextSettings({
         askModel: "  gpt-6-luna-test-snapshot  ",
-        askServiceTier: "default",
-        askReasoningEffort: "medium",
+        askRequestParams: '{"service_tier":"default","reasoning_effort":"medium"}',
       });
       const { client, requests } = fakeSdk(() =>
         stream
@@ -167,9 +169,41 @@ for (const stream of [true, false]) {
 }
 
 test("model default omits reasoning and Auto accepts the upstream-selected tier", async () => {
-  const settings = resolveTextSettings({ askServiceTier: "auto", askReasoningEffort: "model-default" });
+  const settings = resolveTextSettings({ askRequestParams: '{"service_tier":"auto","reasoning_effort":"model-default"}' });
   const { client, requests } = fakeSdk(() => Response.json(complete("default")));
   assert.equal(await requestLunaFast(client, [], first, { stream: false, settings }), answer);
   assert.equal(requests[0].body.service_tier, "auto");
   assert.equal(Object.hasOwn(requests[0].body, "reasoning"), false);
+});
+
+test("custom JSON request params override service_tier and reasoning_effort", async () => {
+  const settings = resolveTextSettings({
+    askRequestParams: '{"service_tier":"ultrafast","reasoning_effort":"low"}',
+  });
+  const { client, requests } = fakeSdk(() => Response.json(complete("ultrafast")));
+  assert.equal(await requestLunaFast(client, [], first, { stream: false, settings }), answer);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.service_tier, "ultrafast");
+  assert.deepEqual(requests[0].body.reasoning, { effort: "low" });
+  assert.equal(Object.hasOwn(requests[0].body, "reasoning_effort"), false);
+});
+
+test("custom JSON request params merge extra Responses fields and native reasoning object", async () => {
+  const settings = resolveTextSettings({
+    askRequestParams: '{"service_tier":"ultrafast","reasoning":{"effort":"high","summary":"auto"},"temperature":0.2}',
+  });
+  const { client, requests } = fakeSdk(() => Response.json(complete("ultrafast")));
+  assert.equal(await requestLunaFast(client, [], first, { stream: false, settings }), answer);
+  assert.equal(requests[0].body.service_tier, "ultrafast");
+  assert.deepEqual(requests[0].body.reasoning, { effort: "high", summary: "auto" });
+  assert.equal(requests[0].body.temperature, 0.2);
+});
+
+test("invalid custom JSON request params fail before sending an HTTP request", async () => {
+  for (const bad of ["{not-json}", "[]", '"ultrafast"']) {
+    const settings = resolveTextSettings({ askRequestParams: bad });
+    const { client, requests } = fakeSdk(() => Response.json(complete("fast")));
+    await assert.rejects(requestLunaFast(client, [], first, { stream: false, settings }), /Text Request Params \(JSON\)/);
+    assert.equal(requests.length, 0);
+  }
 });
