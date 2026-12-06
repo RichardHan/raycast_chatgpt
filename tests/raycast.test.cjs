@@ -88,21 +88,19 @@ test("stored models keep their selected model ID", native, async (t) => {
   assert.equal(catalog.models.default.option, "gpt-4o");
 });
 
-test("model picker lists every available provider model", native, async (t) => {
+test("model form accepts any typed model ID", native, async (t) => {
   const api = await provider(t);
   const app = await launch("model", {}, api.prefs);
   t.after(app.close);
   await app.waitFor(page("Models"));
   await action(app, "Create Model");
   await app.waitFor(page("Create Model"));
-  const modelField = await app.waitFor(
-    (tree) =>
-      field(tree, "option-available")?.menu?.sections?.some((section) =>
-        section.items.some((item) => item.id === "gpt-5-nano"),
-      ) && field(tree, "option-available"),
-  );
-  const options = modelField.menu.sections.flatMap((section) => section.items).map((item) => item.id);
-  assert.deepEqual(options, ["gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5-nano"]);
+  const modelField = field(app.tree, "option");
+  assert.equal(modelField.kind, "TextField");
+  assert.equal(modelField.title, "Model ID");
+  assert.equal(modelField.placeholder, "Enter any model ID");
+  assert.equal(field(app.tree, "option-available"), undefined);
+  assert.equal(api.requests.filter((request) => request.path === "/v1/models").length, 0);
 });
 
 test("Ask uses official Luna Fast despite an Azure or custom configuration", native, async (t) => {
