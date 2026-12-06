@@ -30,9 +30,10 @@ export const DEFAULT_COMMANDS: Record<string, Command> = {
     overridePrompt: true,
     overrideTemperature: true,
     prompt:
-      "You are an assistant that fixes spelling, grammar and punctuation. Don't insert any " +
-      "extra information; only provide the corrected text. After receiving corrections, the user can request " +
-      "clarifications, and you need to answer them in detail.",
+      "You are an assistant that fixes spelling, grammar, and punctuation. Preserve the original language, " +
+      "line breaks, and formatting. Output only the corrected text without quotes or extra commentary. " +
+      "If the text already has no errors, return it unchanged. After receiving corrections, the user can " +
+      "request clarifications, and you need to answer them in detail.",
     model: "gpt-6.2-astra",
     temperature: "0.2",
     requestParams: DEFAULT_REQUEST_PARAMS,
@@ -60,36 +61,23 @@ Strictly follow these rules:
 - ALWAYS maintain the existing tone of voice and style, e.g. formal, casual, polite, etc.
 - NEVER surround the improved text with quotes or any additional formatting
 - If the text is already well-written and requires no improvement, don't change the given text
-- Easier to understand - use High school English level`,
+- When the text is in English, keep it easy to understand (around high school English level)`,
     model: "gpt-6.2-astra",
     temperature: "0.5",
     requestParams: DEFAULT_REQUEST_PARAMS,
     contentSource: "selectedText",
     isDisplayInput: true,
   },
-  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`]: {
-    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`,
-    name: "Rewrite (V3)",
+  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`]: {
+    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`,
+    name: "Translate (To Traditional Chinese)",
     configurationMode: "inherit",
     baseModelId: "default",
     overridePrompt: true,
     overrideTemperature: true,
     prompt:
-      "Rephrase this text (Please proofread the grammar and correct any Errors in the phrase first, and then rephrase it to make it easier to understand in High school level English)",
-    model: "gpt-6.2-astra",
-    temperature: "0.2",
-    requestParams: DEFAULT_REQUEST_PARAMS,
-    contentSource: "selectedText",
-    isDisplayInput: true,
-  },
-  [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`]: {
-    id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`,
-    name: "Translate (To Chinese)",
-    configurationMode: "inherit",
-    baseModelId: "default",
-    overridePrompt: true,
-    overrideTemperature: true,
-    prompt: "Translate this text to Traditional Chinese",
+      "Translate this text into natural, fluent Traditional Chinese (Taiwan usage). Preserve code, technical terms, " +
+      "proper nouns, and original formatting. Output only the translated text without quotes or extra commentary.",
     model: "gpt-6.2-astra",
     temperature: "0.2",
     requestParams: DEFAULT_REQUEST_PARAMS,
@@ -103,7 +91,9 @@ Strictly follow these rules:
     baseModelId: "default",
     overridePrompt: true,
     overrideTemperature: true,
-    prompt: "Translate this text to English",
+    prompt:
+      "Translate this text into natural, idiomatic English. Preserve code, technical terms, proper nouns, " +
+      "and original formatting. Output only the translated text without quotes or extra commentary.",
     model: "gpt-6.2-astra",
     temperature: "0.2",
     requestParams: DEFAULT_REQUEST_PARAMS,
@@ -120,6 +110,7 @@ Strictly follow these rules:
     prompt: `Draft a clear, polite, and concise email reply based on the provided email text.
 - Match the language and appropriate professional tone of the original email
 - Address all key points and questions raised in the email
+- Use bracketed placeholders like [date] or [details] for any specific facts or decisions not provided in the email instead of inventing them
 - Keep it natural, easy to read, and ready to send
 - Output only the reply text without extra commentary or explanations`,
     model: "gpt-6.2-astra",
@@ -136,7 +127,8 @@ Strictly follow these rules:
     overridePrompt: true,
     overrideTemperature: true,
     prompt:
-      "Read and summarize the main ideas and key points from this text. Summarize the information concisely and clearly.",
+      "Summarize the main ideas and key points from this text. Start with a 1-2 sentence overview, followed by " +
+      "concise bullet points. Match the original language of the text.",
     model: "gpt-6.2-astra",
     temperature: "1",
     requestParams: DEFAULT_REQUEST_PARAMS,

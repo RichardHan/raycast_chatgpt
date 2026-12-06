@@ -170,16 +170,8 @@
       "icon": "icon.png"
     },
     {
-      "name": "rewrite-v3",
-      "title": "Rewrite (V3)",
-      "subtitle": "ChatGPT+",
-      "description": "Proofread and rephrase selected text in clear English",
-      "mode": "view",
-      "icon": "icon.png"
-    },
-    {
       "name": "translate-to-chinese",
-      "title": "Translate (To Chinese)",
+      "title": "Translate (To Traditional Chinese)",
       "subtitle": "ChatGPT+",
       "description": "Translate selected text to Traditional Chinese",
       "mode": "view",

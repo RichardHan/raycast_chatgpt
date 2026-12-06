@@ -140,6 +140,7 @@ export function createModelCatalog(storage: Storage, now: () => Date = () => new
       const next: Catalog = JSON.parse(saved);
       if (next.version !== 1) throw new Error("Unsupported model configuration version.");
       const mergedCommands = { ...DEFAULT_COMMANDS, ...next.commands };
+      delete mergedCommands["default-rewrite-v3"];
       const migrated: Catalog = {
         ...next,
         models: normalizeModels(next.models, now().toISOString()),
@@ -166,10 +167,15 @@ export function createModelCatalog(storage: Storage, now: () => Date = () => new
                 },
               ];
             }
+            const refreshedBuiltIn =
+              builtIn && id === "default-translate-to-chinese" && command.name === "Translate (To Chinese)"
+                ? { name: builtIn.name, prompt: builtIn.prompt }
+                : {};
             return [
               id,
               {
                 ...command,
+                ...refreshedBuiltIn,
                 model: isModelId(command.model) ? command.model : DEFAULT_MODEL.option,
                 ...(builtIn && command.requestParams === undefined ? { requestParams: builtIn.requestParams } : {}),
               },

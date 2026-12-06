@@ -42,8 +42,7 @@
 - **常用指令獨立成頂層 Raycast 指令**（免建 Quicklink、可直接搜尋與綁快捷鍵）：
   - **Fix Spelling and Grammar**（選取文字）
   - **Improve Writing and Rewrite**（選取文字）
-  - **Rewrite (V3)**（選取文字）
-  - **Translate (To Chinese)** / **Translate (To English)**（選取文字）
+  - **Translate (To Traditional Chinese)** / **Translate (To English)**（選取文字）
   - **Reply Email**（讀取 Clipboard Text）
   - **Extract Text Clipboard Image**（從剪貼簿圖片直接擷取文字 OCR）
 - **macOS 剪貼簿圖片讀取補強**：`Ask Clipboard Image` 與 `Extract Text Clipboard Image` 補上 macOS 原生 `NSPasteboard` fallback，可直接讀取截圖與複製的原始影像。
