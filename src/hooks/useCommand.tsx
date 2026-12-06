@@ -1,6 +1,8 @@
+import { getPreferenceValues } from "@raycast/api";
 import { useMemo } from "react";
-import type { Command, CommandHook } from "../type";
-import { DEFAULT_COMMANDS } from "../utils/model-defaults";
+import type { Command, CommandHook, Model } from "../type";
+import { DEFAULT_COMMANDS, DEFAULT_MODEL, DEFAULT_REQUEST_PARAMS } from "../utils/model-defaults";
+import { isModelId } from "../utils/model-support";
 import { modelCatalog, saveConfiguration, useModelCatalog } from "./useModelCatalog";
 export {
   COMMAND_MODEL_PREFIX,
@@ -17,7 +19,26 @@ const actions = {
   clear: () => saveConfiguration(() => modelCatalog.setCommands(DEFAULT_COMMANDS), "AI commands reset"),
   setCommand: modelCatalog.setCommands,
   isDefault: (id: string) => id in DEFAULT_COMMANDS,
-  resolveModel: modelCatalog.resolveModel,
+  resolveModel: (command: Command): Model => {
+    const resolved = modelCatalog.resolveModel(command);
+    const prefs = getPreferenceValues<Preferences>();
+    const globalModel = prefs.askModel?.trim();
+    const globalParams = prefs.askRequestParams?.trim();
+    const useGlobalModel =
+      Boolean(globalModel && isModelId(globalModel)) &&
+      command.id in DEFAULT_COMMANDS &&
+      resolved.option === DEFAULT_MODEL.option;
+    const useGlobalParams =
+      Boolean(globalParams) &&
+      command.id in DEFAULT_COMMANDS &&
+      (!resolved.requestParams?.trim() || resolved.requestParams.trim() === DEFAULT_REQUEST_PARAMS);
+    if (!useGlobalModel && !useGlobalParams) return resolved;
+    return {
+      ...resolved,
+      ...(useGlobalModel ? { option: globalModel! } : {}),
+      ...(useGlobalParams ? { requestParams: globalParams! } : {}),
+    };
+  },
 };
 
 export function useCommand(): CommandHook {

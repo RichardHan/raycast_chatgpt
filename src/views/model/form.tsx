@@ -7,6 +7,8 @@ import { useCallback, useState } from "react";
 import { useModel } from "../../hooks/useModel";
 import { ModelField } from "./model-field";
 import { validateTemperature } from "../../utils/model-validation";
+import { parseRequestParams } from "../../utils/luna-fast";
+import { DEFAULT_MODEL, DEFAULT_REQUEST_PARAMS } from "../../utils/model-defaults";
 
 export const ModelForm = (props: { model?: Model; name?: string; onSaved?: (model: Model) => void }) => {
   const { model } = props;
@@ -35,16 +37,18 @@ export const ModelForm = (props: { model?: Model; name?: string; onSaved?: (mode
       name: FormValidation.Required,
       option: FormValidation.Required,
       temperature: validateTemperature,
+      requestParams: (value) => parseRequestParams(value).error,
     },
     initialValues: {
       name: model?.name ?? props.name ?? "",
       temperature: model?.temperature.toString() ?? "1",
-      option: model?.option ?? "gpt-6-luna",
+      option: model?.option ?? DEFAULT_MODEL.option,
       prompt: model?.prompt ?? "You are a helpful assistant.",
       enableReasoningEffortChange: model?.enableReasoningEffortChange ?? false,
-      reasoningEffort: model?.reasoningEffort ?? "medium",
+      reasoningEffort: model?.reasoningEffort ?? "low",
       pinned: model?.pinned ?? false,
       vision: model?.vision ?? false,
+      requestParams: model?.requestParams ?? DEFAULT_REQUEST_PARAMS,
     },
   });
 
@@ -143,6 +147,12 @@ export const ModelForm = (props: { model?: Model; name?: string; onSaved?: (mode
         </Form.Dropdown>
       )}
       <ModelField {...itemProps.option} />
+      <Form.TextField
+        title="Request Params (JSON)"
+        placeholder='{"service_tier":"ultrafast","reasoning_effort":"low"}'
+        {...itemProps.requestParams}
+        info="Optional JSON merged into the OpenAI Responses request. Inherited by AI Commands linked to this model."
+      />
 
       <Form.Checkbox title="Vision" label="Enable vision capabilities" {...itemProps.vision} />
       {model?.id !== "default" && <Form.Checkbox title="Pinned" label="Pin model" {...itemProps.pinned} />}

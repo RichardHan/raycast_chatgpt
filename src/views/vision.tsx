@@ -28,12 +28,13 @@ export function VisionView(props: AskImageProps) {
 
 function VisionViewWithAuth(props: AskImageProps) {
   const preferences = getPreferenceValues<Preferences>();
+  const globalModel = preferences.askModel?.trim();
   const visionModelName =
     (preferences.useVisionModel &&
       preferences.visionModelName &&
       isModelId(preferences.visionModelName) &&
       preferences.visionModelName) ||
-    DEFAULT_MODEL_OPTION;
+    (globalModel && isModelId(globalModel) ? globalModel : DEFAULT_MODEL_OPTION);
 
   const VISION_MODEL: Model = {
     id: visionModelName,

@@ -25,7 +25,10 @@ export const DEFAULT_COMMANDS: Record<string, Command> = {
   [FIX_SPELLING_AND_GRAMMAR_COMMAND_ID]: {
     id: FIX_SPELLING_AND_GRAMMAR_COMMAND_ID,
     name: "Fix Spelling and Grammar",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt:
       "You are an assistant that fixes spelling, grammar and punctuation. Don't insert any " +
       "extra information; only provide the corrected text. After receiving corrections, the user can request " +
@@ -39,7 +42,10 @@ export const DEFAULT_COMMANDS: Record<string, Command> = {
   [IMPROVE_WRITING_COMMAND_ID]: {
     id: IMPROVE_WRITING_COMMAND_ID,
     name: "Improve Writing and Rewrite",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt: `Act as a spelling corrector, content writer, and text improver/editor. Reply with the rewritten text.
 After receiving corrections, the user can request clarifications, and you need to answer them in detail.
 Strictly follow these rules:
@@ -64,7 +70,10 @@ Strictly follow these rules:
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-rewrite-v3`,
     name: "Rewrite (V3)",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt:
       "Rephrase this text (Please proofread the grammar and correct any Errors in the phrase first, and then rephrase it to make it easier to understand in High school level English)",
     model: "gpt-6.2-astra",
@@ -76,7 +85,10 @@ Strictly follow these rules:
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-chinese`,
     name: "Translate (To Chinese)",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt: "Translate this text to Traditional Chinese",
     model: "gpt-6.2-astra",
     temperature: "0.2",
@@ -87,7 +99,10 @@ Strictly follow these rules:
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-english`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-translate-to-english`,
     name: "Translate (To English)",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt: "Translate this text to English",
     model: "gpt-6.2-astra",
     temperature: "0.2",
@@ -98,7 +113,10 @@ Strictly follow these rules:
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-reply-email`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-reply-email`,
     name: "Reply Email",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt: `Draft a clear, polite, and concise email reply based on the provided email text.
 - Match the language and appropriate professional tone of the original email
 - Address all key points and questions raised in the email
@@ -113,7 +131,10 @@ Strictly follow these rules:
   [`${DEFAULT_AI_COMMAND_ID_PREFIX}-summarize-webpage`]: {
     id: `${DEFAULT_AI_COMMAND_ID_PREFIX}-summarize-webpage`,
     name: "Summarize Webpage",
-    configurationMode: "independent",
+    configurationMode: "inherit",
+    baseModelId: "default",
+    overridePrompt: true,
+    overrideTemperature: true,
     prompt:
       "Read and summarize the main ideas and key points from this text. Summarize the information concisely and clearly.",
     model: "gpt-6.2-astra",

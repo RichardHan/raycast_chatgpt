@@ -120,7 +120,7 @@ test("legacy array models and commands keep their model choices while preserving
 
 test("old built-ins and user commands migrate independently without adding or leaving behind presets", async () => {
   const oldCommands = Object.fromEntries(
-    Object.entries(DEFAULT_COMMANDS).map(([id, cmd]) => [id, { ...cmd, configurationMode: undefined }]),
+    Object.entries(DEFAULT_COMMANDS).map(([id, cmd]) => [id, { ...cmd, configurationMode: undefined, baseModelId: undefined }]),
   );
   const firstId = Object.keys(oldCommands)[0];
   oldCommands[firstId] = { ...oldCommands[firstId], model: "gpt-6-luna", temperature: "0", prompt: "" };
@@ -207,8 +207,8 @@ test("fresh installs and resetting built-in commands never create additional cha
   assert.deepEqual(Object.keys(store.getSnapshot().catalog.models).sort(), ["default", "writer"]);
   assert.deepEqual(Object.keys(store.getSnapshot().catalog.commands).sort(), Object.keys(DEFAULT_COMMANDS).sort());
   for (const cmd of Object.values(store.getSnapshot().catalog.commands)) {
-    assert.equal(cmd.configurationMode, "independent");
-    assert.equal(cmd.baseModelId, undefined);
+    assert.equal(cmd.configurationMode, "inherit");
+    assert.equal(cmd.baseModelId, "default");
   }
 });
 
@@ -476,8 +476,8 @@ test("loading and resetting a previously linked built-in preserves shared bases 
   const size = Object.keys(store.getSnapshot().catalog.models).length;
   await store.saveCommand(defaultCommand);
   assert.equal(Object.keys(store.getSnapshot().catalog.models).length, size);
-  assert.equal(store.getSnapshot().catalog.commands[defaultCommand.id].configurationMode, "independent");
-  assert.equal(store.getSnapshot().catalog.commands[defaultCommand.id].baseModelId, undefined);
+  assert.equal(store.getSnapshot().catalog.commands[defaultCommand.id].configurationMode, "inherit");
+  assert.equal(store.getSnapshot().catalog.commands[defaultCommand.id].baseModelId, "default");
 });
 
 test("independent commands own every setting without creating or depending on a base model", async () => {

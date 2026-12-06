@@ -14,17 +14,24 @@ export const commandIdFromModel = (id: string) =>
 
 export function normalizeModel(model: StoredModel, timestamp: string): Model {
   const efforts: ReasoningEffort[] = ["none", "low", "medium", "high", "xhigh", "max"];
+  const isUntouchedDefault = model.id === "default" && !model.requestParams;
   return {
     ...DEFAULT_MODEL,
     ...model,
     created_at: model.created_at || timestamp,
     updated_at: model.updated_at || timestamp,
-    option: isModelId(model.option ?? "") ? model.option! : DEFAULT_MODEL.option,
+    option:
+      isUntouchedDefault && model.option === "gpt-6-luna"
+        ? DEFAULT_MODEL.option
+        : isModelId(model.option ?? "")
+          ? model.option!
+          : DEFAULT_MODEL.option,
     temperature: String(model.temperature ?? DEFAULT_MODEL.temperature),
     enableReasoningEffortChange: Boolean(model.enableReasoningEffortChange),
     reasoningEffort: efforts.includes(model.reasoningEffort!) ? model.reasoningEffort! : "medium",
     vision: model.vision ?? false,
     pinned: model.pinned ?? false,
+    requestParams: isUntouchedDefault ? DEFAULT_MODEL.requestParams : (model.requestParams ?? ""),
   };
 }
 
@@ -139,8 +146,25 @@ export function createModelCatalog(storage: Storage, now: () => Date = () => new
         commands: Object.fromEntries(
           Object.entries(mergedCommands).map(([id, command]) => {
             const builtIn = DEFAULT_COMMANDS[id];
-            if (builtIn && command.model === "gpt-6-luna" && !command.requestParams) {
-              return [id, { ...command, ...builtIn }];
+            if (
+              builtIn &&
+              command.configurationMode === "independent" &&
+              (command.model === "gpt-6-luna" || command.model === DEFAULT_MODEL.option)
+            ) {
+              return [
+                id,
+                {
+                  ...command,
+                  configurationMode: "inherit" as const,
+                  baseModelId: "default",
+                  overridePrompt: true,
+                  overrideTemperature: true,
+                  overrideModel: false,
+                  overrideRequestParams: false,
+                  model: builtIn.model,
+                  requestParams: builtIn.requestParams,
+                },
+              ];
             }
             return [
               id,

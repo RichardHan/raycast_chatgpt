@@ -55,7 +55,7 @@ function CommandFields(props: CommandFormProps & { models: Record<string, Model>
   const { handleSubmit, itemProps, values, setValue, setValidationError } = useForm<CommandValues>({
     initialValues: {
       name: cmd?.name ?? props.name ?? "",
-      configurationMode: props.baseModelId ? "inherit" : cmd ? (cmd.configurationMode ?? "inherit") : "independent",
+      configurationMode: props.baseModelId ? "inherit" : cmd ? (cmd.configurationMode ?? "inherit") : "inherit",
       baseModelId: props.baseModelId ?? cmd?.baseModelId ?? "default",
       model: initialSettings.option,
       temperature: initialSettings.temperature,

@@ -232,7 +232,7 @@
     {
       "name": "askModel",
       "title": "Text Model ID",
-      "description": "OpenAI Responses model ID for Ask Question. Leave blank for gpt-6.2-astra.",
+      "description": "Default OpenAI Responses model ID for Ask Question, built-in AI Commands, and Vision commands. Leave blank for gpt-6.2-astra.",
       "type": "textfield",
       "required": false,
       "placeholder": "gpt-6.2-astra"
